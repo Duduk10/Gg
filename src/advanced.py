@@ -6,7 +6,7 @@ import os
 def binary_search(items, target):
     """Return the index of target in the sorted list items, or -1 if absent."""
     lo, hi = 0, len(items) - 1
-    while lo < hi:
+    while lo <= hi:
         mid = (lo + hi) // 2
         if items[mid] == target:
             return mid
@@ -17,14 +17,13 @@ def binary_search(items, target):
     return -1
 
 
-def add_item(item, items=[]):
+def add_item(item, items=None):
     """Return a new list made of items plus item.
 
     Must not modify the input list, and calls that omit items must be
     independent of each other.
     """
-    items.append(item)
-    return items
+    return list(items or []) + [item]
 
 
 def build_query(name):
@@ -32,8 +31,8 @@ def build_query(name):
 
     Must be safe against SQL injection: user input may only travel in params.
     """
-    sql = "SELECT * FROM users WHERE name = '%s'" % name
-    return sql, ()
+    sql = "SELECT * FROM users WHERE name = ?"
+    return sql, (name,)
 
 
 def safe_join(base, user_path):
@@ -43,7 +42,7 @@ def safe_join(base, user_path):
     """
     base = os.path.abspath(base)
     full = os.path.abspath(os.path.join(base, user_path))
-    if not full.startswith(base):
+    if os.path.commonpath([base, full]) != base:
         raise ValueError("path escapes base")
     return full
 
@@ -54,11 +53,11 @@ def moving_average(values, window):
     The result has len(values) - window + 1 items. Raise ValueError if
     window < 1 or window > len(values).
     """
-    if window < 1:
-        raise ValueError("window must be at least 1")
+    if window < 1 or window > len(values):
+        raise ValueError("window must be between 1 and len(values)")
     result = []
     for i in range(len(values) - window + 1):
-        result.append(sum(values[i:i + window]) // window)
+        result.append(sum(values[i:i + window]) / window)
     return result
 
 
@@ -69,8 +68,8 @@ def merge_intervals(intervals):
     merged tuples. (1, 3) and (3, 5) touch and merge into (1, 5).
     """
     merged = []
-    for start, end in intervals:
-        if merged and start < merged[-1][1]:
+    for start, end in sorted(intervals):
+        if merged and start <= merged[-1][1]:
             merged[-1] = (merged[-1][0], max(merged[-1][1], end))
         else:
             merged.append((start, end))
