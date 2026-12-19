@@ -1,0 +1,41 @@
+name: PR Task Reviewer
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+# One run per PR; a new push cancels the older run.
+concurrency:
+  group: pr-task-reviewer-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-and-fix:
+    # Fork PRs do not get secrets and must not get write access, so skip them.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Use the task-reviewer subagent on pull request
+            ${{ github.repository }}/pull/${{ github.event.pull_request.number }}.
+            Read the PR title and description as the task, then review the
+            changed files against it. Scan for errors, confirm each one by
+            running tests or linters where possible, fix the confirmed ones
+            with minimal changes, and commit the fixes to this PR branch.
+            Finish by posting a short PR comment: verdict, errors found and
+            fixed, how they were verified, and open questions.
+          claude_args: |
+            --max-turns 15
+            --allowedTools "Read,Edit,Write,Grep,Glob,Bash(git:*),Bash(npm test:*),Bash(pytest:*)"
