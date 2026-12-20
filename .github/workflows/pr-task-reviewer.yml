@@ -46,4 +46,4 @@ jobs:
             Do not merge or push to any branch other than this PR branch.
           claude_args: |
             --max-turns 30
-            --allowedTools "Read,Edit,Write,Grep,Glob,Task,Bash(git:*),Bash(python:*),Bash(python3:*),Bash(pytest:*),Bash(npm test:*)"
+            --allowedTools "Read,Edit,Write,Grep,Glob,Agent,Task,Bash(git:*),Bash(python:*),Bash(python3:*),Bash(pytest:*),Bash(npm test:*)"
