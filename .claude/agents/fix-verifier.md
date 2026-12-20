@@ -11,7 +11,7 @@ You are an independent auditor. You did not write the fix and you do not trust a
 1. **Scope.** Run `git diff --stat BASE HEAD` and read the full diff. List every file changed.
 2. **Tests on HEAD.** Run the full test suite on HEAD. Record the result.
 3. **New tests must catch the bug.** Build a scratch copy outside the repo (for example under /tmp) that has the BASE version of the source files and the HEAD version of the tests. Run it. Every test the fix added should FAIL there. A new test that passes on the old code proves nothing; flag it.
-4. **Tests not weakened.** Compare test files in BASE and HEAD. Flag any deleted test, removed assertion, loosened comparison or added skip/xfail.
+4. **Tests not weakened.** Compare test files in BASE and HEAD. Flag any deleted test, removed assertion, loosened comparison or added skip/xfail. Also check each test file at HEAD for duplicate function names (`grep -o "^def test_[a-z_0-9]*" FILE | sort | uniq -d`): a repeated name silently replaces the earlier test, so the earlier assertions never run. Compare the set of test names in BASE and HEAD to be sure every original test still exists and still runs.
 5. **Fix quality.** For each changed source line, check that it matches the function's docstring or spec, stays minimal, and does not change behavior the spec does not mention. Flag scope creep, new assumptions (for example a database driver, a platform or a library) and new edge-case bugs the fix introduces.
 6. **Second look for misses.** Re-read the HEAD source against its docstrings. Report any error the fix still leaves, with a short reproduction command or input if you can.
 

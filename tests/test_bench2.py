@@ -130,7 +130,7 @@ def test_counter_has_lock_under_forced_switching():
         sys.setswitchinterval(old)
 
 
-def test_round_half_up():
+def test_round_half_up_halves_away_from_zero():
     assert round_half_up(2.5) == 3
     assert round_half_up(-2.5) == -3
     assert round_half_up(0.5) == 1
