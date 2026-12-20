@@ -1,0 +1,49 @@
+name: AI review and fix (opt-in)
+
+# Runs only when a maintainer adds the "ai-review" label to a pull request.
+# Needs the ANTHROPIC_API_KEY repository secret. API use is billed to that key.
+on:
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-and-fix:
+    # Fork PRs get no secrets and must not get write access, so skip them.
+    if: >-
+      github.event.label.name == 'ai-review' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Review pull request ${{ github.repository }}/pull/${{ github.event.pull_request.number }}.
+            Treat the PR title and description as the task.
+            1. Record BASE with: git rev-parse origin/${{ github.event.pull_request.base.ref }}
+            2. Run the task-reviewer subagent on the changed files. Tell it not to commit.
+            3. Commit its changes to this PR branch and record the new commit as HEAD.
+            4. Run the fix-verifier subagent with BASE and HEAD, giving it only the
+               commits and not the reviewer's report.
+            5. If the verdict is REJECT, send its findings back to task-reviewer once,
+               commit, and audit again. Never retry more than twice.
+            6. Post one PR comment: final verdict, errors fixed, regression tests added,
+               the reviewer's assumptions, and the verifier's notes. Show any
+               "Needs your decision" items unchanged.
+            Do not merge or push to any branch other than this PR branch.
+          claude_args: |
+            --max-turns 30
+            --allowedTools "Read,Edit,Write,Grep,Glob,Task,Bash(git:*),Bash(python:*),Bash(python3:*),Bash(pytest:*),Bash(npm test:*)"
