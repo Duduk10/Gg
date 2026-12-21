@@ -60,10 +60,6 @@ Results from one run per suite, with the agent definition as it was at the time:
 - A thread-safety fix (`Counter` in `bench3`) could not be proven by a test, because the race does not show up under the interpreter lock. The fixer reported this honestly; the lock rests on the docstring.
 - The reviewer records its assumptions (for example the SQL placeholder style) in its report. Read them.
 
-## Bug hunt (game)
-
-[`games/bug-hunt/`](games/bug-hunt/) is a small browser game built on the same idea: find the one line that breaks a function's spec. Open `games/bug-hunt/index.html` in a browser to play.
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
